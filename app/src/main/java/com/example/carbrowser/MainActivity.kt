@@ -1,15 +1,21 @@
 package com.example.carbrowser
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.text.InputType
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.Display
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -25,6 +31,7 @@ import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -34,7 +41,12 @@ import java.net.URLEncoder
 import java.text.DateFormat
 import java.util.Date
 
-class MainActivity : AppCompatActivity() {
+/**
+ * Browser UI. Runs in two places:
+ *  - MainActivity        -> the car screen (Android Auto parked-apps launcher)
+ *  - PhoneBrowserActivity -> the phone's own screen (type / voice search, can send pages to the car)
+ */
+open class MainActivity : AppCompatActivity() {
 
     companion object {
         const val HOME_BASE = "https://home.local/"
@@ -58,12 +70,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var history: HistoryDb
     private lateinit var media: MediaBridge
 
+    private var isCar = false
+    private var sendToCar = false
+    private lateinit var targetButton: Button
+
+    private val voiceLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!text.isNullOrBlank()) load(text)
+        }
+
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isCar = onCarDisplay()
+        // On the phone, keep the screen awake while someone is watching.
+        if (!isCar) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         history = HistoryDb(this)
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -117,6 +142,8 @@ class MainActivity : AppCompatActivity() {
 
         media = MediaBridge(this, webView)
         webView.addJavascriptInterface(media, "CarBridge")
+        // The car-screen instance listens for pages sent from the phone instance.
+        if (isCar) NavBus.carListener = { url -> webView.loadUrl(url) }
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -155,7 +182,7 @@ class MainActivity : AppCompatActivity() {
                 customViewCallback = callback
                 fullscreenHost.addView(view, FrameLayout.LayoutParams(MATCH, MATCH))
                 fullscreenHost.visibility = View.VISIBLE
-                setImmersive(true)
+                applyImmersiveMode(true)
             }
 
             override fun onHideCustomView() = exitCustomView()
@@ -185,15 +212,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        // Parked-only by design: whenever we leave the foreground (Android Auto does this
-        // when the car starts moving) stop playback and drop media-button focus.
-        media.pauseVideo()
-        media.deactivate()
+        // Car screen: stays parked-only. Android Auto pauses parked apps when the car moves,
+        // and we stop playback too, so the driver's screen never shows video in motion.
+        // Phone screen: no automatic pausing.
+        if (isCar) {
+            media.pauseVideo()
+            media.deactivate()
+        }
         super.onPause()
     }
 
     override fun onDestroy() {
         exitCustomView()
+        if (isCar) NavBus.carListener = null
         media.release()
         webView.destroy()
         history.close()
@@ -242,6 +273,15 @@ class MainActivity : AppCompatActivity() {
         }
         bar.addView(urlField, LinearLayout.LayoutParams(0, WRAP, 1f))
 
+        if (!isCar) {
+            bar.addView(btn("🎤") { startVoice() })
+            targetButton = btn("→Phone") {
+                sendToCar = !sendToCar
+                targetButton.text = if (sendToCar) "→Car" else "→Phone"
+            }
+            bar.addView(targetButton)
+        }
+
         bar.addView(btn("History") { showHistory() })
         bar.addView(btn("⛶") { setToolbarVisible(false) })
         return bar
@@ -252,7 +292,7 @@ class MainActivity : AppCompatActivity() {
         peekButton.visibility = if (visible) View.GONE else View.VISIBLE
     }
 
-    private fun setImmersive(on: Boolean) {
+    private fun applyImmersiveMode(on: Boolean) {
         val c = WindowInsetsControllerCompat(window, window.decorView)
         if (on) {
             c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -269,7 +309,7 @@ class MainActivity : AppCompatActivity() {
         customViewCallback?.onCustomViewHidden()
         customView = null
         customViewCallback = null
-        setImmersive(false)
+        applyImmersiveMode(false)
     }
 
     // ---- navigation / history --------------------------------------------------
@@ -287,7 +327,35 @@ class MainActivity : AppCompatActivity() {
             else -> "https://duckduckgo.com/?q=" + URLEncoder.encode(text, "UTF-8")
         }
         urlField.clearFocus()
+        if (sendToCar && !isCar) {
+            if (NavBus.sendToCar(url)) {
+                Toast.makeText(this, "Sent to car screen", Toast.LENGTH_SHORT).show()
+                return
+            }
+            Toast.makeText(this, "Car Browser isn't open on the car screen; opening here", Toast.LENGTH_SHORT).show()
+        }
         webView.loadUrl(url)
+    }
+
+    private fun startVoice() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search")
+        try {
+            voiceLauncher.launch(i)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "No voice search app found", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun onCarDisplay(): Boolean {
+        val id: Int? = if (Build.VERSION.SDK_INT >= 30) {
+            display?.displayId
+        } else {
+            windowManager.defaultDisplay.displayId
+        }
+        return id != null && id != Display.DEFAULT_DISPLAY
     }
 
     private fun goHome() {
@@ -333,7 +401,7 @@ class MainActivity : AppCompatActivity() {
             .setNeutralButton("Clear all") { _, _ -> history.clear() }
             .create()
         list.setOnItemClickListener { _, _, pos, _ ->
-            webView.loadUrl(items[pos].url)
+            load(items[pos].url)
             dialog.dismiss()
         }
         dialog.show()
