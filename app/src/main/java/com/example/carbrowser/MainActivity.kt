@@ -211,7 +211,7 @@ open class MainActivity : AppCompatActivity() {
         media.activate()
     }
 
-    override fun onPause() {
+    /*override fun onPause() {
         // Car screen: stays parked-only. Android Auto pauses parked apps when the car moves,
         // and we stop playback too, so the driver's screen never shows video in motion.
         // Phone screen: no automatic pausing.
@@ -220,7 +220,7 @@ open class MainActivity : AppCompatActivity() {
             media.deactivate()
         }
         super.onPause()
-    }
+    }*/
 
     override fun onDestroy() {
         exitCustomView()

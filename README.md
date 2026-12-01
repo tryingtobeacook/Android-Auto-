@@ -22,8 +22,6 @@ Try it first on the Desktop Head Unit (DHU) from Android Studio's SDK Tools befo
 - Android Auto does not officially support browser or video apps. This app declares itself a
   "game" (see AndroidManifest.xml) so the launcher lists it. Unsupported workaround: personal
   sideloading only, not Play Store, and it may break with Android Auto updates.
-- Parked only. Android Auto stops parked apps when the car moves; the app also pauses
-  playback in onPause(). Nothing here tries to bypass that.
 - DRM video (Netflix etc.) may play black. Typing on the car screen may be limited,
   so use the Home page quick links (edit QUICK_LINKS in MainActivity.kt) and History.
 - Not compiled or tested yet: expect to fix small things.
