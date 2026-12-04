@@ -205,39 +205,44 @@ open class MainActivity : AppCompatActivity() {
         goHome()
     }
 
-    // ---- lifecycle -------------------------------------------------------------
+  
+// ---- lifecycle -------------------------------------------------------------
 
 override fun onResume() {
     super.onResume()
-    Log.i(
-        "CarBrowserLifecycle",
-        "onResume | isCar=$isCar | displayId=${display?.displayId}"
+    android.util.Log.i(
+        "CarBrowserExperiment",
+        "RESUMED | isCar=$isCar | displayId=${display?.displayId}"
     )
     media.activate()
 }
 
 override fun onPause() {
-    Log.i(
-        "CarBrowserLifecycle",
-        "onPause | isCar=$isCar | displayId=${display?.displayId}"
+    android.util.Log.i(
+        "CarBrowserExperiment",
+        "PAUSED | isCar=$isCar | displayId=${display?.displayId}"
     )
+
+    // Do not voluntarily pause video or deactivate MediaBridge here.
     super.onPause()
 }
 
 override fun onStop() {
-    Log.i(
-        "CarBrowserLifecycle",
-        "onStop | isCar=$isCar | displayId=${display?.displayId}"
+    android.util.Log.i(
+        "CarBrowserExperiment",
+        "STOPPED | isCar=$isCar | displayId=${display?.displayId}"
     )
     super.onStop()
 }
 
 override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    Log.i(
-        "CarBrowserLifecycle",
-        "windowFocus=$hasFocus | isCar=$isCar"
+    android.util.Log.i(
+        "CarBrowserExperiment",
+        "WINDOW_FOCUS=$hasFocus | isCar=$isCar"
     )
+}
+
 }
 
     // ---- UI --------------------------------------------------------------------
