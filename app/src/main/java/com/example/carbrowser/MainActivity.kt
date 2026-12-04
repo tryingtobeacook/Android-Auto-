@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.InputType
 import android.text.TextUtils
+import android.util.Log
 import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
@@ -206,30 +207,38 @@ open class MainActivity : AppCompatActivity() {
 
     // ---- lifecycle -------------------------------------------------------------
 
-    override fun onResume() {
-        super.onResume()
-        media.activate()
-    }
+override fun onResume() {
+    super.onResume()
+    Log.i(
+        "CarBrowserLifecycle",
+        "onResume | isCar=$isCar | displayId=${display?.displayId}"
+    )
+    media.activate()
+}
 
-    /*override fun onPause() {
-        // Car screen: stays parked-only. Android Auto pauses parked apps when the car moves,
-        // and we stop playback too, so the driver's screen never shows video in motion.
-        // Phone screen: no automatic pausing.
-        if (isCar) {
-            media.pauseVideo()
-            media.deactivate()
-        }
-        super.onPause()
-    }*/
+override fun onPause() {
+    Log.i(
+        "CarBrowserLifecycle",
+        "onPause | isCar=$isCar | displayId=${display?.displayId}"
+    )
+    super.onPause()
+}
 
-    override fun onDestroy() {
-        exitCustomView()
-        if (isCar) NavBus.carListener = null
-        media.release()
-        webView.destroy()
-        history.close()
-        super.onDestroy()
-    }
+override fun onStop() {
+    Log.i(
+        "CarBrowserLifecycle",
+        "onStop | isCar=$isCar | displayId=${display?.displayId}"
+    )
+    super.onStop()
+}
+
+override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    Log.i(
+        "CarBrowserLifecycle",
+        "windowFocus=$hasFocus | isCar=$isCar"
+    )
+}
 
     // ---- UI --------------------------------------------------------------------
 
