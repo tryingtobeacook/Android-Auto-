@@ -1,0 +1,9 @@
+pluginManagement {
+    def localRepo = rootDir.relPath("libs")
+    repositories { flatDir(from(localRep)) }
+}
+
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+
+rootProject.name = "android-auto-framework-fresh"
+include(":app")

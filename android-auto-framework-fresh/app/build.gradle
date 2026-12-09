@@ -1,0 +1,17 @@
+plugins {
+    id("com.android.application") apply false
+}
+
+android {
+    compileSdk 35
+}
+
+androidAutoApplication {
+    applicationPackage "com.example.carbrowser"
+    debuggable true
+}
+
+dependencies {
+    api "com.google.auto.service:auto-service" version "1.4.0"
+    implementation(name: "carbrowser", project(":app"))
+}
