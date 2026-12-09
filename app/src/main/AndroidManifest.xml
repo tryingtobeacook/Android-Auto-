@@ -2,9 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- appCategory="game": Android Auto currently only lists "games" as a parked-app category.
-         Declaring it is what makes this sideloaded app appear in Android Auto's parked-apps launcher.
-         Personal-use workaround only; Google Play would reject this. -->
+    <!-- Android Auto package receiver for user restriction events -->
+    <receiver android:name="com.example.carbrowser.AndroidAutoPackageReceiver" android:exported="false" />
+    <!-- NavBus receiver -->
+    <receiver android:name="com.example.carbrowser.NavBus" />
+
     <application
         android:allowBackup="false"
         android:appCategory="game"
@@ -14,7 +16,6 @@
         android:theme="@style/Theme.CarBrowser"
         android:usesCleartextTraffic="true">
 
-        <!-- Deliberately NO distractionOptimized meta-data: the app stays parked-only. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode"
@@ -24,7 +25,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.CAR_LAUNCHER" />
+                <category android:name="android.intent.category.CAR_LAUNCHer" />
             </intent-filter>
         </activity>
     </application>
