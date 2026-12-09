@@ -2,31 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Android Auto package receiver for user restriction events -->
-    <receiver android:name="com.example.carbrowser.AndroidAutoPackageReceiver" android:exported="false" />
-    <!-- NavBus receiver -->
-    <receiver android:name="com.example.carbrowser.NavBus" />
-
-    <application
-        android:allowBackup="false"
-        android:appCategory="game"
-        android:hardwareAccelerated="true"
-        android:icon="@drawable/ic_launcher"
-        android:label="@string/app_name"
-        android:theme="@style/Theme.CarBrowser"
-        android:usesCleartextTraffic="true">
-
-        <activity
-            android:name=".MainActivity"
+    <!-- Our CarBrowser app -->
+    <application android:name="com.example.carbrowser.MainActivity">
+        <activity android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|uiMode"
             android:exported="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.CAR_LAUNCHer" />
-            </intent-filter>
         </activity>
     </application>
+
+    <!-- Android Auto package receiver for user restriction events -->
+    <receiver android:name="com.example.carbrowser.AndroidAuto.CarBrowserA2APReceiver" android:exported="true" />
+
+    <!-- NavBus receiver -->
+    <receiver android:name="com.example.carbrowser.NavBus" />
+
 </manifest>
