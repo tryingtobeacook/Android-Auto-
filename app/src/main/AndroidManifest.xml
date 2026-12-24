@@ -21,11 +21,13 @@
             android:exported="true"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.CAR_LAUNCHER" />
-            </intent-filter>
         </activity>
     </application>
+
+    <!-- Android Auto package receiver for user restriction events -->
+    <receiver android:name="com.example.carbrowser.AndroidAuto.CarBrowserA2APReceiver" android:exported="true" />
+
+    <!-- NavBus receiver -->
+    <receiver android:name="com.example.carbrowser.NavBus" />
+
 </manifest>
